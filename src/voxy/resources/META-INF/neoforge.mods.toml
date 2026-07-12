@@ -1,0 +1,112 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/leonraineri/make-it-compatible/issues"
+
+[[mods]]
+modId = "micvoxy"
+version = "${mod_version}"
+displayName = "Make it Compatible: Voxy"
+logoFile = "icon.png"
+logoBlur = false
+authors = "leon.raineri"
+credits = "RyanHCode (Sable), nonamecrackers2 (Simple Clouds)"
+description = '''Make it Compatible: Voxy bundles small, self-contained compatibility patches for Voxy. Each patch
+activates only when the mods it bridges are both installed, so it is safe to keep loaded with any subset of them.
+
+Patches in this build:
+- Voxy x Simple Clouds: matches Simple Clouds' render distance to Voxy's and renders clouds behind LOD terrain
+  (including a fallback for rendering behind LOD under Iris shaderpacks).
+- Voxy LOD transition: removes the ring of missing chunks where a chunk switching from normal rendering to Voxy LOD
+  briefly flashes empty at the render-distance edge.
+- Sable render distance (Sable x Voxy): Sable sub-levels (vehicles/physics objects) render and stay loaded far past
+  the vanilla render distance, so they don't pop out at distance over Voxy's LOD terrain. Configurable from Sodium's
+  video settings.
+- Voxy x LittleTiles LODs: LittleTiles blocks render in Voxy's LOD terrain (each block as its dominant tile
+  material) instead of leaving holes where LittleTiles builds stand.
+
+The Sable-only compatibility fixes (LittleTiles x Sable, Sable x Iris) live in the sibling mod "Make it Compatible:
+Sable". The Simple Clouds improvements live in "Better Simple Clouds". All three build from the same repo.'''
+
+# Each patch declares its own mixin config. The config is gated by a plugin so its mixins apply only when the
+# patch's target mods are present (see dev.micvoxy.core.RequiredModsMixinPlugin).
+[[mixins]]
+config = "micvoxy.voxy_iris.mixins.json"
+
+[[mixins]]
+config = "micvoxy.voxy_lod.mixins.json"
+
+[[mixins]]
+config = "micvoxy.sable_render.mixins.json"
+
+[[mixins]]
+config = "micvoxy.sable_render.client.mixins.json"
+
+[[mixins]]
+config = "micvoxy.voxy_littletiles.mixins.json"
+
+# --- Dependencies ---------------------------------------------------------------------------------
+# Only NeoForge + Minecraft are required. Every bridged mod is OPTIONAL: the mod loads with any subset of them, and
+# each patch self-gates on its own targets. The ordering = "AFTER" entries guarantee that, when a target mod IS
+# present, it loads before us so its classes exist when our mixins/helpers reference them.
+
+[[dependencies.micvoxy]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.micvoxy]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.micvoxy]]
+modId = "voxy"
+type = "optional"
+versionRange = "[1.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.micvoxy]]
+modId = "simpleclouds"
+type = "optional"
+versionRange = "[0.7,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Sable is optional; the Sable render-distance patch keeps distant sub-levels loaded on the (integrated) server, so
+# it is relevant on BOTH sides.
+[[dependencies.micvoxy]]
+modId = "sable"
+type = "optional"
+versionRange = "[2.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# LittleTiles is optional; the Voxy x LittleTiles LOD patch samples tile data client-side at Voxy ingest time.
+[[dependencies.micvoxy]]
+modId = "littletiles"
+type = "optional"
+versionRange = "[1.6,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+# Iris is optional and only relevant to cloud/LOD rendering under shaders.
+[[dependencies.micvoxy]]
+modId = "iris"
+type = "optional"
+versionRange = "[1.8,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+# Sodium is optional: when present, the video options appear in its video settings (Reese's Sodium Options).
+[[dependencies.micvoxy]]
+modId = "sodium"
+type = "optional"
+versionRange = "[0.6,)"
+ordering = "AFTER"
+side = "CLIENT"

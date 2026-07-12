@@ -1,0 +1,13 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.voxy_iris.mixin",
+    "plugin": "dev.micvoxy.voxy_iris.VoxyIrisMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "IrisVoxyRenderPipelineMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

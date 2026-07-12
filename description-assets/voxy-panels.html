@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Make it Compatible: Voxy — description panels</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap');
+
+  :root{
+    --aqua:#55ffff; --white:#ffffff; --gold:#ffd866; --green:#7fe05a;
+    --gray:#b7b7b7; --dark:#3f3f3f;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background:#000; font-family:'Pixelify Sans',monospace;
+    -webkit-font-smoothing:none; image-rendering:pixelated;
+    padding:40px; display:flex; flex-direction:column; align-items:center; gap:44px;
+  }
+
+  .shot{ display:inline-block; }
+
+  /* ---- stone explanation panel ---- */
+  .stone{
+    width:760px; padding:34px 46px; border-radius:10px; text-align:center;
+    color:var(--white); font-size:30px; line-height:1.5; letter-spacing:.5px;
+    text-shadow:2px 2px 0 rgba(0,0,0,.35);
+    border:2px solid #5a5a5a; box-shadow:inset 0 0 0 2px #9a9a9a, 0 6px 0 rgba(0,0,0,.5);
+    background-color:#8a8a8a;
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='linear' slope='0.30'/></feComponentTransfer></filter><rect width='90' height='90' filter='url(%23f)'/></svg>"),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='0.06' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='linear' slope='0.55'/></feComponentTransfer></filter><rect width='160' height='160' filter='url(%23c)'/></svg>");
+    background-blend-mode:overlay, multiply; background-size:90px 90px, 160px 160px;
+  }
+  .stone .kw{ color:var(--aqua); }
+  .stone .gold{ color:var(--gold); display:block; margin-top:20px; }
+  .stone .small{ font-size:26px; }
+
+  /* ---- header banner ---- */
+  .banner{
+    width:852px; padding:30px 40px; border-radius:10px; text-align:center;
+    background:linear-gradient(180deg,#241a33,#140d1f);
+    border:2px solid #7a4fd0; box-shadow:inset 0 0 0 2px #3a2a55, 0 6px 0 rgba(0,0,0,.5);
+  }
+  .banner .title{ color:var(--aqua); font-size:52px; font-weight:700; text-shadow:3px 3px 0 rgba(0,0,0,.5); }
+  .banner .sub{ color:var(--gray); font-size:26px; margin-top:10px; }
+
+  /* ---- minecraft item tooltip box ---- */
+  .tip{
+    display:inline-block; min-width:430px; padding:16px 20px;
+    background:#100010f2; border:2px solid #5a2b8c; border-radius:4px;
+    box-shadow:inset 0 0 0 1px #2a0f45; color:#fff; font-size:27px; line-height:1.32;
+    text-align:left; text-shadow:2px 2px 0 rgba(0,0,0,.7);
+  }
+  .tip .name{ color:var(--aqua); }
+  .tip .ench{ color:var(--gray); }
+  .tip .row{ margin-top:14px; }
+  .tip .g{ color:var(--green); }
+  .tip .w{ color:#fff; }
+  .tip .dim{ color:#6f6f6f; font-size:22px; margin-top:12px; }
+  .pair{ display:flex; align-items:center; gap:34px; }
+
+  /* ---- solo capture mode (?only=<name>) ---- */
+  body.solo{ background:transparent!important; padding:28px; display:block; }
+  body.solo .shot{ display:none!important; }
+  body.solo .banner.on{ display:inline-block!important; }
+  body.solo .stone.on{ display:inline-block!important; }
+  body.solo .pair.on{ display:inline-flex!important; }
+</style>
+</head>
+<body>
+
+  <div class="shot banner" data-name="banner">
+    <div class="title">Make it Compatible: Voxy</div>
+    <div class="sub">Voxy, made to get along — drop-in compatibility patches.</div>
+  </div>
+
+  <div class="shot pair" data-name="clouds">
+    <div class="tip">
+      <div class="name">Simple Clouds</div>
+      <div class="ench">Voxy compatibility</div>
+      <div class="row">Clouds draw to <span class="g">Voxy's LOD range</span></div>
+      <div class="w">Sit <span class="g">behind</span> LOD terrain</div>
+      <div class="dim">patch: voxy &times; simple_clouds</div>
+    </div>
+    <div class="stone">
+      <span class="kw">Voxy &times; Simple Clouds</span> makes clouds render at
+      Voxy's LOD distance and sit correctly <span class="kw">behind</span> LOD terrain,
+      instead of floating in front of the far chunks.
+    </div>
+  </div>
+
+  <div class="shot pair" data-name="lod">
+    <div class="stone">
+      <span class="kw">Voxy LOD transition</span> smooths the harsh seam where real
+      chunks hand off to Voxy's LOD terrain, so the horizon
+      <span class="gold small">blends instead of popping.</span>
+    </div>
+    <div class="tip">
+      <div class="name">LOD Terrain</div>
+      <div class="ench">Voxy compatibility</div>
+      <div class="row">Transition edge <span class="g">smoothed</span></div>
+      <div class="w">No hard <span class="g">pop-in</span> seam</div>
+      <div class="dim">patch: voxy_lod</div>
+    </div>
+  </div>
+
+  <div class="shot pair" data-name="sable">
+    <div class="tip">
+      <div class="name">Sable Vehicle</div>
+      <div class="ench">Voxy compatibility</div>
+      <div class="row">Stays <span class="g">visible</span> over LOD terrain</div>
+      <div class="w">No vanishing at <span class="g">range</span></div>
+      <div class="dim">patch: sable &times; voxy</div>
+    </div>
+    <div class="stone">
+      <span class="kw">Sable &times; Voxy</span> keeps Sable vehicles visible when you sail
+      out over Voxy's LOD terrain, so your airship doesn't
+      <span class="kw">disappear</span> past the loaded chunks.
+    </div>
+  </div>
+
+  <div class="shot stone" data-name="selfgate" style="width:852px;">
+    Every patch <span class="kw">self-gates</span>:
+    <span class="gold">it turns on only when the mods it bridges are installed — otherwise it stays dormant and harmless.</span>
+  </div>
+
+<script>
+  const only = new URLSearchParams(location.search).get('only');
+  if (only !== null) {
+    document.body.classList.add('solo');
+    const el = document.querySelector('[data-name="'+only+'"]');
+    if (el) el.classList.add('on');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.voxy_lod.mixin",
+    "plugin": "dev.micvoxy.voxy_lod.VoxyLodMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "ChunkBoundRendererMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

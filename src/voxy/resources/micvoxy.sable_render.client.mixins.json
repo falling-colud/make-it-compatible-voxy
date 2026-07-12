@@ -1,0 +1,15 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.sable_render.mixin",
+    "plugin": "dev.micvoxy.sable_render.SableRenderMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "GameRendererProjectionMixin",
+        "SubLevelFrustumMixin",
+        "VanillaSubLevelRenderDispatcherFarPlaneMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

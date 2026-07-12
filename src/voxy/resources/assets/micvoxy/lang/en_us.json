@@ -1,0 +1,23 @@
+{
+    "micvoxy.configuration.title": "Make it Compatible: Voxy",
+
+    "micvoxy.config.section.voxysc": "Voxy x Simple Clouds",
+    "micvoxy.config.section.sable": "Sable Render Distance",
+    "micvoxy.config.section.voxylod": "Voxy LOD Transition",
+    "micvoxy.config.section.voxylt": "Voxy x LittleTiles LODs",
+
+    "micvoxy.config.voxysc.matchRenderDistance": "Match Cloud Distance to Voxy",
+    "micvoxy.config.voxysc.cloudRenderPercent": "Cloud Distance (% of Voxy)",
+    "micvoxy.config.voxysc.cloudRenderDistanceMaxBlocks": "Cloud Distance Cap (blocks, 0=off)",
+    "micvoxy.config.voxysc.cloudsBehindLodTerrain": "Clouds Behind LOD Terrain",
+    "micvoxy.config.voxysc.cloudsBehindLodWithShaders": "Clouds Behind LOD (Shaders)",
+
+    "micvoxy.config.sable.renderDistanceChunks": "Sub-Level Render Distance",
+    "micvoxy.config.sable.keepSubLevelsLoaded": "Keep Sub-Levels Loaded",
+    "micvoxy.config.sable.extendGlobalFarPlane": "Extend Global Far Plane",
+
+    "micvoxy.config.voxylod.lodEdgeOverlapBlocks": "Voxy LOD Edge Overlap",
+
+    "micvoxy.config.voxylt.renderTilesInLods": "Render LittleTiles in Voxy LODs",
+    "micvoxy.config.voxylt.minTileFillPercent": "Minimum Tile Fill (%)"
+}

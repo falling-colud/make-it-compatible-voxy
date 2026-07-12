@@ -1,0 +1,13 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.voxy_littletiles.mixin",
+    "plugin": "dev.micvoxy.voxy_littletiles.VoxyLittleTilesMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "VoxelIngestServiceMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

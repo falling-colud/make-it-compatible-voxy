@@ -1,0 +1,14 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.sable_render.mixin",
+    "plugin": "dev.micvoxy.sable_render.SableRenderMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "mixins": [
+        "SubLevelHoldingChunkMapMixin",
+        "SubLevelTrackingSystemMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}
