@@ -7,8 +7,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  *
  * <ul>
  *   <li><b>CLIENT</b> ({@code micvoxy-client.toml}) &mdash; the video/render options (Voxy &times; Simple Clouds
- *       distance/occlusion, Voxy LOD edge overlap). These are surfaced in Sodium's video settings (and Reese's Sodium
- *       Options) via the Sodium config integration.</li>
+ *       distance/occlusion, Voxy LOD edge overlap, LittleTiles-in-LOD amount). These are surfaced in Sodium's video
+ *       settings (and Reese's Sodium Options) via the Sodium config integration.</li>
  *   <li><b>COMMON</b> ({@code micvoxy-common.toml}) &mdash; the Sable render-distance / chunk-loading settings, which
  *       the (integrated) server must also read (keeping distant sub-levels loaded happens server-side). This is the
  *       Sable&times;Voxy compat: it exists so Sable sub-levels don't pop out at distance over Voxy's LOD terrain.
@@ -33,8 +33,8 @@ public final class MicVoxyConfig {
     /** Default sub-level render distance, in chunks (512 blocks - matches the reference mod's default). */
     public static final int SABLE_RENDER_DISTANCE_DEFAULT = 32;
 
-    /** Default minimum tile fill (percent of the block's volume) for a LittleTiles block to appear in Voxy LODs. */
-    public static final int VOXY_LT_MIN_FILL_PERCENT_DEFAULT = 5;
+    /** Default minimum block-fill percent for a LittleTiles block to be baked into Voxy's LOD (0 = bake all). */
+    public static final int VOXY_LT_MIN_FILL_DEFAULT = 0;
 
     // --- CLIENT: Voxy x Simple Clouds ---
     private static final ModConfigSpec.BooleanValue VOXY_SC_MATCH_DISTANCE;
@@ -46,8 +46,8 @@ public final class MicVoxyConfig {
     // --- CLIENT: Voxy LOD transition ---
     private static final ModConfigSpec.IntValue VOXY_LOD_OVERLAP_BLOCKS;
 
-    // --- CLIENT: Voxy x LittleTiles LODs ---
-    private static final ModConfigSpec.BooleanValue VOXY_LT_IN_LODS;
+    // --- CLIENT: Voxy x LittleTiles LOD ---
+    private static final ModConfigSpec.BooleanValue VOXY_LT_IN_LOD;
     private static final ModConfigSpec.IntValue VOXY_LT_MIN_FILL_PERCENT;
 
     // --- COMMON: Sable render distance (Separate Sable Render Distance) ---
@@ -107,21 +107,23 @@ public final class MicVoxyConfig {
             .defineInRange("lodEdgeOverlapBlocks", 8, 0, 256);
         b.pop();
 
-        b.comment("Voxy x LittleTiles LODs").translation(T + "section.voxylt").push("voxy_littletiles");
-        VOXY_LT_IN_LODS = b
-            .comment("Render LittleTiles blocks in Voxy's LOD terrain. Voxy only voxelizes block states, and a",
-                     "LittleTiles block's whole appearance lives in its block entity, so without this LittleTiles",
-                     "builds show up as holes in the LOD. Each tile block is represented by its dominant (largest",
-                     "total volume) tile material - the best a block-sized LOD voxel can do. Applies as chunks are",
-                     "(re)ingested by Voxy, so already-stored LODs update as you revisit them.")
-            .translation(T + "voxylt.renderTilesInLods")
-            .define("renderTilesInLods", true);
+        b.comment("Voxy x LittleTiles LOD").translation(T + "section.voxylt").push("voxy_littletiles");
+        VOXY_LT_IN_LOD = b
+            .comment("Render LittleTiles blocks in Voxy's distant LOD terrain. Voxy bakes each LittleTiles block into",
+                     "the LOD as ONE FULL voxel of its biggest tile's material. Turn off to leave LittleTiles out of",
+                     "the LOD entirely (they still render normally inside the vanilla render distance). Applies as",
+                     "chunks are scanned into the LOD - already-baked LOD data only updates when its chunks are next",
+                     "loaded/changed.")
+            .translation(T + "voxylt.renderInLod")
+            .define("renderInLod", true);
         VOXY_LT_MIN_FILL_PERCENT = b
-            .comment("Minimum percent of a block's volume the tiles must fill for it to appear in the LOD; blocks",
-                     "below this become air there instead. Keeps tiny decorative tiles (a knob, a thin wire) from",
-                     "turning into full opaque LOD voxels. 0 = every tile block appears, however small its tiles.")
-            .translation(T + "voxylt.minTileFillPercent")
-            .defineInRange("minTileFillPercent", VOXY_LT_MIN_FILL_PERCENT_DEFAULT, 0, 100);
+            .comment("Only bake a LittleTiles block into the LOD if its tiles fill at least this percent of the block's",
+                     "volume. Because any included block becomes a FULL voxel at distance, sparse decorations (cables,",
+                     "trims, thin poles) otherwise bloat into solid blocks in the LOD. 0 = bake every LittleTiles block",
+                     "(Voxy's default behaviour); ~10-25 keeps substantial builds while dropping thin decor; 100 = only",
+                     "completely filled blocks.")
+            .translation(T + "voxylt.minFillPercent")
+            .defineInRange("minFillPercent", VOXY_LT_MIN_FILL_DEFAULT, 0, 100);
         b.pop();
 
         CLIENT_SPEC = b.build();
@@ -228,25 +230,25 @@ public final class MicVoxyConfig {
         VOXY_LOD_OVERLAP_BLOCKS.save();
     }
 
-    // --- Voxy x LittleTiles LODs (CLIENT) ---
+    // --- Voxy x LittleTiles LOD (CLIENT) ---
 
-    /** @return true if LittleTiles blocks should be substituted into Voxy's LOD voxel data. */
-    public static boolean voxyLittleTilesInLods() {
-        return !CLIENT_SPEC.isLoaded() || VOXY_LT_IN_LODS.get();
+    /** @return true if LittleTiles blocks should be baked into Voxy's LOD terrain at all. */
+    public static boolean voxyLittleTilesInLod() {
+        return !CLIENT_SPEC.isLoaded() || VOXY_LT_IN_LOD.get();
     }
 
-    /** Sets and persists whether LittleTiles blocks appear in Voxy LODs. */
-    public static void setVoxyLittleTilesInLods(final boolean value) {
-        VOXY_LT_IN_LODS.set(value);
-        VOXY_LT_IN_LODS.save();
+    /** Sets and persists whether LittleTiles blocks are baked into Voxy's LOD terrain. */
+    public static void setVoxyLittleTilesInLod(final boolean value) {
+        VOXY_LT_IN_LOD.set(value);
+        VOXY_LT_IN_LOD.save();
     }
 
-    /** @return minimum tile fill (percent of block volume) for a LittleTiles block to appear in Voxy LODs. */
+    /** @return minimum percent of a block's volume LittleTiles must fill for it to be baked into the LOD (0 = all). */
     public static int voxyLittleTilesMinFillPercent() {
-        return CLIENT_SPEC.isLoaded() ? VOXY_LT_MIN_FILL_PERCENT.get() : VOXY_LT_MIN_FILL_PERCENT_DEFAULT;
+        return CLIENT_SPEC.isLoaded() ? VOXY_LT_MIN_FILL_PERCENT.get() : VOXY_LT_MIN_FILL_DEFAULT;
     }
 
-    /** Sets and persists the minimum tile fill percent for LittleTiles blocks in Voxy LODs. */
+    /** Sets and persists the minimum LittleTiles block-fill percent for LOD inclusion. */
     public static void setVoxyLittleTilesMinFillPercent(final int percent) {
         VOXY_LT_MIN_FILL_PERCENT.set(Math.max(0, Math.min(100, percent)));
         VOXY_LT_MIN_FILL_PERCENT.save();

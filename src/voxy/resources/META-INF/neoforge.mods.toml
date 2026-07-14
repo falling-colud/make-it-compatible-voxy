@@ -22,8 +22,9 @@ Patches in this build:
 - Sable render distance (Sable x Voxy): Sable sub-levels (vehicles/physics objects) render and stay loaded far past
   the vanilla render distance, so they don't pop out at distance over Voxy's LOD terrain. Configurable from Sodium's
   video settings.
-- Voxy x LittleTiles LODs: LittleTiles blocks render in Voxy's LOD terrain (each block as its dominant tile
-  material) instead of leaving holes where LittleTiles builds stand.
+- Voxy x LittleTiles LOD: control how much of LittleTiles renders in Voxy's LOD terrain - toggle LittleTiles in the
+  LOD, and set how full a block must be before it is baked in (Voxy otherwise turns even a single tiny tile into a
+  full block at distance).
 
 The Sable-only compatibility fixes (LittleTiles x Sable, Sable x Iris) live in the sibling mod "Make it Compatible:
 Sable". The Simple Clouds improvements live in "Better Simple Clouds". All three build from the same repo.'''
@@ -44,6 +45,9 @@ config = "micvoxy.sable_render.client.mixins.json"
 
 [[mixins]]
 config = "micvoxy.voxy_littletiles.mixins.json"
+
+[[mixins]]
+config = "micvoxy.voxy_simpleclouds.mixins.json"
 
 # --- Dependencies ---------------------------------------------------------------------------------
 # Only NeoForge + Minecraft are required. Every bridged mod is OPTIONAL: the mod loads with any subset of them, and
@@ -87,14 +91,6 @@ versionRange = "[2.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
-# LittleTiles is optional; the Voxy x LittleTiles LOD patch samples tile data client-side at Voxy ingest time.
-[[dependencies.micvoxy]]
-modId = "littletiles"
-type = "optional"
-versionRange = "[1.6,)"
-ordering = "AFTER"
-side = "CLIENT"
-
 # Iris is optional and only relevant to cloud/LOD rendering under shaders.
 [[dependencies.micvoxy]]
 modId = "iris"
@@ -102,6 +98,15 @@ type = "optional"
 versionRange = "[1.8,)"
 ordering = "AFTER"
 side = "CLIENT"
+
+# LittleTiles is optional and only relevant to the Voxy x LittleTiles LOD patch (LittleTiles itself is a BOTH-sides
+# mod; the patch only acts on the client, where Voxy ingests chunks into its LOD).
+[[dependencies.micvoxy]]
+modId = "littletiles"
+type = "optional"
+versionRange = "[1.6,)"
+ordering = "AFTER"
+side = "BOTH"
 
 # Sodium is optional: when present, the video options appear in its video settings (Reese's Sodium Options).
 [[dependencies.micvoxy]]

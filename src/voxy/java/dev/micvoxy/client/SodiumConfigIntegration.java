@@ -195,30 +195,33 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
             .setBinding(MicVoxyConfig::setVoxyLodEdgeOverlapBlocks,
                 MicVoxyConfig::voxyLodEdgeOverlapBlocks);
 
-        // ---------- LittleTiles in LODs (Voxy x LittleTiles) ----------
-        final BooleanOptionBuilder littleTilesInLods = builder
-            .createBooleanOption(id("littletiles_in_lods"))
-            .setName(Component.literal("LittleTiles in Voxy LODs"))
+        // ---------- LittleTiles in LOD (Voxy x LittleTiles) ----------
+        final BooleanOptionBuilder littleTilesInLod = builder
+            .createBooleanOption(id("littletiles_in_lod"))
+            .setName(Component.literal("LittleTiles in Voxy LOD"))
             .setTooltip(gatedTooltip(
-                "Render LittleTiles blocks in Voxy's LOD terrain (each block as its dominant tile material) instead "
-                    + "of leaving holes where LittleTiles builds stand. Applies as chunks are (re)ingested by Voxy.",
+                "Bake LittleTiles blocks into Voxy's distant LOD terrain (each block becomes one full voxel of its "
+                    + "biggest tile's material). Off leaves LittleTiles out of the LOD; they still render normally up "
+                    + "close. Applies to newly scanned chunks - already-baked LOD updates as its chunks reload.",
                 hasVoxyLittleTiles, "Voxy + LittleTiles"))
             .setEnabled(hasVoxyLittleTiles)
             .setImpact(OptionImpact.LOW)
             .setDefaultValue(true)
             .setStorageHandler(() -> {})
-            .setBinding(MicVoxyConfig::setVoxyLittleTilesInLods, MicVoxyConfig::voxyLittleTilesInLods);
+            .setBinding(MicVoxyConfig::setVoxyLittleTilesInLod, MicVoxyConfig::voxyLittleTilesInLod);
 
         final IntegerOptionBuilder littleTilesMinFill = builder
             .createIntegerOption(id("littletiles_min_fill"))
-            .setName(Component.literal("Minimum Tile Fill"))
+            .setName(Component.literal("Min Block Fill for LOD"))
             .setTooltip(gatedTooltip(
-                "How full of tiles a block must be to appear in the LOD; emptier blocks become air there instead. "
-                    + "Keeps tiny decorative tiles from turning into full opaque LOD voxels. 0% = show every tile block.",
+                "Only bake a LittleTiles block into the LOD if its tiles fill at least this percent of the block. Any "
+                    + "included block becomes a FULL block at distance, so sparse decor (cables, trims, thin poles) "
+                    + "bloats into solid blocks - raise this to drop it. 0% = include everything (Voxy default). "
+                    + "Applies to newly scanned chunks.",
                 hasVoxyLittleTiles, "Voxy + LittleTiles"))
             .setEnabled(hasVoxyLittleTiles)
-            .setRange(0, 100, 1)
-            .setDefaultValue(MicVoxyConfig.VOXY_LT_MIN_FILL_PERCENT_DEFAULT)
+            .setRange(0, 100, 5)
+            .setDefaultValue(MicVoxyConfig.VOXY_LT_MIN_FILL_DEFAULT)
             .setImpact(OptionImpact.LOW)
             .setValueFormatter(SodiumConfigIntegration::percent)
             .setStorageHandler(() -> {})
@@ -248,10 +251,13 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
             .setName(Component.literal("Voxy LOD"))
             .addOptionGroup(builder.createOptionGroup()
                 .setName(Component.literal("LOD Transition"))
-                .addOption(lodEdge))
+                .addOption(lodEdge));
+
+        final OptionPageBuilder littleTilesPage = builder.createOptionPage()
+            .setName(Component.literal("Little Tiles"))
             .addOptionGroup(builder.createOptionGroup()
-                .setName(Component.literal("LittleTiles"))
-                .addOption(littleTilesInLods)
+                .setName(Component.literal("LittleTiles in LOD"))
+                .addOption(littleTilesInLod)
                 .addOption(littleTilesMinFill));
 
         builder.registerOwnModOptions()
@@ -259,6 +265,7 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
             .setNonTintedIcon(ResourceLocation.fromNamespaceAndPath("micvoxy", "textures/gui/mod_icon.png"))
             .addPage(cloudsPage)
             .addPage(sablePage)
-            .addPage(voxyLodPage);
+            .addPage(voxyLodPage)
+            .addPage(littleTilesPage);
     }
 }

@@ -7,9 +7,9 @@ public final class ModIds {
     public static final String SIMPLE_CLOUDS = "simpleclouds";
     public static final String SABLE = "sable";
     public static final String IRIS = "iris";
-    public static final String LITTLETILES = "littletiles";
     public static final String SODIUM = "sodium";
     public static final String RETERRAFORGED = "reterraforged";
+    public static final String LITTLETILES = "littletiles";
 
     private ModIds() {}
 }

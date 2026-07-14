@@ -37,7 +37,25 @@ public final class VoxySimpleCloudsPatch {
 
     private static int lastLoggedDistance = -1;
 
+    /**
+     * True for the current frame when we overrode a <em>non</em>-{@code SHADER_SUPPORT} pipeline (i.e. Simple Clouds
+     * would have used {@code DEFAULT}/DH: no Iris shaderpack driving the choice) up to {@code SHADER_SUPPORT} for
+     * behind-LOD occlusion. In that case the cloud draw must be relocated from the {@code afterLevel} phase (after
+     * vanilla weather) to {@code beforeWeather}, or rain renders behind the clouds - see
+     * {@link dev.micvoxy.voxy_simpleclouds.mixin.SimpleCloudsRendererMixin}. Reset every frame by the pipeline event.
+     */
+    private static volatile boolean forcedNonShaderShaderSupport;
+
     private VoxySimpleCloudsPatch() {}
+
+    /**
+     * @return whether this frame's {@code SHADER_SUPPORT} pipeline is one we forced over a non-shader default. When a
+     *         shaderpack is active Simple Clouds already selects {@code SHADER_SUPPORT} itself, so we leave its cloud
+     *         phase timing (and Iris' own weather compositing) alone and this returns {@code false}.
+     */
+    public static boolean forcedNonShaderShaderSupport() {
+        return forcedNonShaderShaderSupport;
+    }
 
     /** Drive Simple Clouds' render distance from Voxy's. Runs LAST so it has the final say over the value. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -68,11 +86,15 @@ public final class VoxySimpleCloudsPatch {
     /** Force the depth-tested, draw-after-terrain pipeline so clouds sit behind Voxy LOD terrain. */
     @SubscribeEvent
     public static void onDetermineRenderPipeline(final DetermineCloudRenderPipelineEvent event) {
+        // Reset each frame; only set true below when we actually force the pipeline over a non-shader default.
+        forcedNonShaderShaderSupport = false;
         if (!MicVoxyConfig.voxySimpleCloudsBehindLod())
             return;
         final CloudsRenderPipeline current =
             event.getOverridenPipeline() != null ? event.getOverridenPipeline() : event.getRenderPipeline();
-        if (current != CloudsRenderPipeline.SHADER_SUPPORT)
+        if (current != CloudsRenderPipeline.SHADER_SUPPORT) {
             event.overridePipeline(CloudsRenderPipeline.SHADER_SUPPORT);
+            forcedNonShaderShaderSupport = true;
+        }
     }
 }

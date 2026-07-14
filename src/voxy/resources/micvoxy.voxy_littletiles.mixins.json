@@ -5,7 +5,7 @@
     "plugin": "dev.micvoxy.voxy_littletiles.VoxyLittleTilesMixinPlugin",
     "compatibilityLevel": "JAVA_21",
     "client": [
-        "VoxelIngestServiceMixin"
+        "LittleTilesLodCompatMixin"
     ],
     "injectors": {
         "defaultRequire": 1

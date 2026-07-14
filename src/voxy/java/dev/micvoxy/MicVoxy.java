@@ -30,9 +30,14 @@ import dev.micvoxy.voxy_simpleclouds.VoxySimpleCloudsPatch;
  *   <li><b>Sable render distance</b> &mdash; the Sable&times;Voxy compat: Sable sub-levels (vehicles/physics
  *       objects) render and stay loaded far past the vanilla render distance so they don't pop out over Voxy's LOD
  *       terrain (mixins; the keep-loaded half runs on the server, hence this mod loads on both sides).</li>
- *   <li><b>Voxy &times; LittleTiles LODs</b> &mdash; LittleTiles blocks render in Voxy's LOD terrain (as their
- *       dominant tile material) instead of leaving holes (mixin, client).</li>
+ *   <li><b>Voxy &times; LittleTiles LOD</b> &mdash; config control over how much of LittleTiles renders in Voxy's
+ *       LOD: a toggle, and a minimum block-fill percent so sparse decorations don't bloat into full blocks at
+ *       distance (mixin, client).</li>
  * </ul>
+ *
+ * <p>Rendering LittleTiles in LOD at all is handled by Voxy itself now (its {@code LittleTilesLodCompat}), so the
+ * former Voxy&times;LittleTiles patch that lived here has been retired; the patch above only makes Voxy's built-in
+ * support configurable.</p>
  *
  * <p>The Sable-only fixes (LittleTiles&times;Sable, Sable&times;Iris) live in the sibling mod
  * <b>Make it Compatible: Sable</b>; the Simple Clouds improvements live in <b>Better Simple Clouds</b>.</p>
@@ -54,7 +59,7 @@ public final class MicVoxy {
         logPatch("Voxy x Simple Clouds (shaders)", ModIds.VOXY, ModIds.IRIS);
         logPatch("Voxy LOD transition", ModIds.VOXY);
         logPatch("Sable render distance", ModIds.SABLE);
-        logPatch("Voxy x LittleTiles LODs", ModIds.VOXY, ModIds.LITTLETILES);
+        logPatch("Voxy x LittleTiles LOD", ModIds.VOXY, ModIds.LITTLETILES);
 
         // Event patches: register only when their mods are present and on the right side.
         registerVoxySimpleClouds();
