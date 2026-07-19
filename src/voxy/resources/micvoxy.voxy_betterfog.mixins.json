@@ -1,0 +1,13 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.voxy_betterfog.mixin",
+    "plugin": "dev.micvoxy.voxy_betterfog.VoxyBetterFogMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "FogEngineMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

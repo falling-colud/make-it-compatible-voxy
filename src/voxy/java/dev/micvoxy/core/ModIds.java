@@ -4,6 +4,7 @@ package dev.micvoxy.core;
 public final class ModIds {
 
     public static final String VOXY = "voxy";
+    public static final String BETTER_FOG = "betterfog";
     public static final String SIMPLE_CLOUDS = "simpleclouds";
     public static final String SABLE = "sable";
     public static final String IRIS = "iris";

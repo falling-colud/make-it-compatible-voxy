@@ -38,6 +38,9 @@ config = "micvoxy.voxy_iris.mixins.json"
 config = "micvoxy.voxy_lod.mixins.json"
 
 [[mixins]]
+config = "micvoxy.voxy_betterfog.mixins.json"
+
+[[mixins]]
 config = "micvoxy.sable_render.mixins.json"
 
 [[mixins]]
@@ -72,6 +75,15 @@ side = "BOTH"
 modId = "voxy"
 type = "optional"
 versionRange = "[1.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+# Better Fog (NeoForge port, mod id "betterfog"). Optional; the Voxy x Better Fog patch self-gates on it. It must
+# load first so its FogEngine class exists when our mixin targets it.
+[[dependencies.micvoxy]]
+modId = "betterfog"
+type = "optional"
+versionRange = "[2.0,)"
 ordering = "AFTER"
 side = "CLIENT"
 

@@ -58,6 +58,7 @@ public final class MicVoxy {
         // Mixin patches self-activate via their config plugins; we only log their status here.
         logPatch("Voxy x Simple Clouds (shaders)", ModIds.VOXY, ModIds.IRIS);
         logPatch("Voxy LOD transition", ModIds.VOXY);
+        logPatch("Voxy x Better Fog", ModIds.VOXY, ModIds.BETTER_FOG);
         logPatch("Sable render distance", ModIds.SABLE);
         logPatch("Voxy x LittleTiles LOD", ModIds.VOXY, ModIds.LITTLETILES);
 
