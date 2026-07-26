@@ -5,12 +5,18 @@
     "micvoxy.config.section.sable": "Sable Render Distance",
     "micvoxy.config.section.voxylod": "Voxy LOD Transition",
     "micvoxy.config.section.voxylt": "Voxy x LittleTiles LOD",
+    "micvoxy.config.section.voxyatmo": "Voxy x Atmospherics",
+    "micvoxy.config.section.bfatmo": "Better Fog x Atmospherics",
+    "micvoxy.config.section.voxylodfog": "Voxy LOD Fog",
+    "micvoxy.config.section.voxybw": "Voxy x Big Water",
 
     "micvoxy.config.voxysc.matchRenderDistance": "Match Cloud Distance to Voxy",
     "micvoxy.config.voxysc.cloudRenderPercent": "Cloud Distance (% of Voxy)",
     "micvoxy.config.voxysc.cloudRenderDistanceMaxBlocks": "Cloud Distance Cap (blocks, 0=off)",
     "micvoxy.config.voxysc.cloudsBehindLodTerrain": "Clouds Behind LOD Terrain",
     "micvoxy.config.voxysc.cloudsBehindLodWithShaders": "Clouds Behind LOD (Shaders)",
+    "micvoxy.config.voxysc.cloudFogFollowsClouds": "Cloud Fog Follows Cloud Distance",
+    "micvoxy.config.voxysc.cloudFogPercent": "Cloud Fog Distance (%)",
 
     "micvoxy.config.sable.renderDistanceChunks": "Sub-Level Render Distance",
     "micvoxy.config.sable.keepSubLevelsLoaded": "Keep Sub-Levels Loaded",
@@ -19,5 +25,18 @@
     "micvoxy.config.voxylod.lodEdgeOverlapBlocks": "Voxy LOD Edge Overlap",
 
     "micvoxy.config.voxylt.renderInLod": "LittleTiles in Voxy LOD",
-    "micvoxy.config.voxylt.minFillPercent": "Min Block Fill for LOD (%)"
+    "micvoxy.config.voxylt.minFillPercent": "Min Block Fill for LOD (%)",
+
+    "micvoxy.config.voxyatmo.matchFogDistance": "Match Fog Distance to Voxy",
+    "micvoxy.config.voxyatmo.fogDistancePercent": "Fog Distance (% of Voxy)",
+    "micvoxy.config.voxyatmo.fogColourFromSky": "Fog Colour from Sky",
+
+    "micvoxy.config.bfatmo.atmosphericsOwnsFogColour": "Atmospherics Owns Fog Colour",
+    "micvoxy.config.bfatmo.betterFogOwnsFogDistance": "Better Fog Owns Fog Distance",
+
+    "micvoxy.config.voxylodfog.renderFogOnLod": "Fog on LOD Terrain",
+    "micvoxy.config.voxylodfog.fadeAtEdge": "Close Fog at World Edge",
+    "micvoxy.config.voxylodfog.fogStrength": "LOD Fog Strength (%)",
+
+    "micvoxy.config.voxybw.matchFluidTextureScale": "Match Fluid Texture Scale in LOD"
 }

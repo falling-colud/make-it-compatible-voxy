@@ -47,5 +47,36 @@ public final class VoxyBridge {
         return lastValidBlocks;
     }
 
+    /**
+     * @return the distance in blocks at which Voxy's LOD terrain actually <em>runs out</em>, or {@code -1} if Voxy is
+     *         not readable yet.
+     *
+     * <p>This is deliberately not {@link #renderDistanceBlocks()}. That value is how far Voxy will <em>draw</em> LOD
+     * (its {@code sectionRenderDistance} of 512-block regions, 8192 by default), but LOD only exists where there is
+     * data for it. With distant generation on &mdash; the default &mdash; Voxy keeps the area around the player topped
+     * up out to {@code distantGenRadius}, which {@code DistantWorldGenerator.topUp} counts in <b>chunks</b> (96 by
+     * default, so 1536 blocks). Past that there is only terrain the player has actually visited, so the edge of the
+     * world sits at the smaller of the two, not at the render distance.</p>
+     *
+     * <p>Anything that wants fog to close where the world ends has to use this. Aiming at the render distance instead
+     * leaves the LOD's outer edge only a fifth fogged, which reads as a visible rim no matter how the fog is tuned.</p>
+     */
+    public static int lodEdgeBlocks() {
+        try {
+            final VoxyConfig cfg = VoxyConfig.CONFIG;
+            if (cfg != null) {
+                final int renderBlocks = renderDistanceBlocks();
+                if (renderBlocks <= 0)
+                    return -1;
+                if (cfg.distantGenEnabled && cfg.distantGenRadius > 0)
+                    return Math.min(renderBlocks, cfg.distantGenRadius * 16);
+                return renderBlocks;
+            }
+        } catch (final Throwable ignored) {
+            // fall through
+        }
+        return renderDistanceBlocks();
+    }
+
     private VoxyBridge() {}
 }

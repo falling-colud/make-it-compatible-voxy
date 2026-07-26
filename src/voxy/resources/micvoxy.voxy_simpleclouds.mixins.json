@@ -6,7 +6,8 @@
     "compatibilityLevel": "JAVA_21",
     "client": [
         "ShaderSupportPipelineMixin",
-        "SimpleCloudsRendererMixin"
+        "SimpleCloudsRendererMixin",
+        "SimpleCloudsFogMixin"
     ],
     "injectors": {
         "defaultRequire": 1

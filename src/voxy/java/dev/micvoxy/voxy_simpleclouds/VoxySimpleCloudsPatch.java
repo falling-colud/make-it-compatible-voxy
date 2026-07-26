@@ -46,7 +46,19 @@ public final class VoxySimpleCloudsPatch {
      */
     private static volatile boolean forcedNonShaderShaderSupport;
 
+    /**
+     * The cloud render distance in blocks actually in force this frame &mdash; ours when we drive it, otherwise Simple
+     * Clouds' own. Recorded so {@link dev.micvoxy.voxy_simpleclouds.CloudFogBridge} can scale the fog to the distance
+     * the clouds are really drawn over. {@code -1} until the event has fired at least once.
+     */
+    private static volatile float cloudRenderDistanceBlocks = -1.0F;
+
     private VoxySimpleCloudsPatch() {}
+
+    /** @return the cloud render distance in blocks in force this frame, or {@code -1} if not known yet. */
+    public static float cloudRenderDistanceBlocks() {
+        return cloudRenderDistanceBlocks;
+    }
 
     /**
      * @return whether this frame's {@code SHADER_SUPPORT} pipeline is one we forced over a non-shader default. When a
@@ -60,6 +72,17 @@ public final class VoxySimpleCloudsPatch {
     /** Drive Simple Clouds' render distance from Voxy's. Runs LAST so it has the final say over the value. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onModifyCloudRenderDistance(final ModifyCloudRenderDistanceEvent event) {
+        try {
+            applyCloudRenderDistance(event);
+        } finally {
+            // Whatever the final value is - ours, or Simple Clouds' own when we don't drive it - remember it so the
+            // cloud fog can be scaled to the distance the clouds actually span. We run at LOWEST priority, so by here
+            // every other handler has had its say.
+            cloudRenderDistanceBlocks = event.getRenderDistance();
+        }
+    }
+
+    private static void applyCloudRenderDistance(final ModifyCloudRenderDistanceEvent event) {
         if (!MicVoxyConfig.voxySimpleCloudsMatchDistance())
             return;
         final int voxyBlocks = VoxyBridge.renderDistanceBlocks();

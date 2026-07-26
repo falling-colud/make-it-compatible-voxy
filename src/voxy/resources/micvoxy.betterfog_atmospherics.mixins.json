@@ -1,0 +1,14 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.betterfog_atmospherics.mixin",
+    "plugin": "dev.micvoxy.betterfog_atmospherics.BetterFogAtmosphericsMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "BetterFogColourMixin",
+        "AtmosphericsFogDistanceMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

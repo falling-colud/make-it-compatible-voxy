@@ -1,0 +1,13 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "dev.micvoxy.voxy_bigwater.mixin",
+    "plugin": "dev.micvoxy.voxy_bigwater.VoxyBigWaterMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "ModelTextureBakeryMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

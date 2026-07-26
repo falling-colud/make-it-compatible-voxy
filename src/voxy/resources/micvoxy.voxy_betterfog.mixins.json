@@ -5,7 +5,8 @@
     "plugin": "dev.micvoxy.voxy_betterfog.VoxyBetterFogMixinPlugin",
     "compatibilityLevel": "JAVA_21",
     "client": [
-        "FogEngineMixin"
+        "FogEngineMixin",
+        "BetterFogProcedureMixin"
     ],
     "injectors": {
         "defaultRequire": 1

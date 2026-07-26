@@ -33,6 +33,9 @@ import dev.micvoxy.voxy_simpleclouds.VoxySimpleCloudsPatch;
  *   <li><b>Voxy &times; LittleTiles LOD</b> &mdash; config control over how much of LittleTiles renders in Voxy's
  *       LOD: a toggle, and a minimum block-fill percent so sparse decorations don't bloat into full blocks at
  *       distance (mixin, client).</li>
+ *   <li><b>Voxy &times; Big Water</b> &mdash; bakes Voxy's LOD fluids at Big Water's texture scale, so the ocean
+ *       doesn't switch from one texture per {@code N&times;N} blocks to one per block at the render-distance edge
+ *       (mixin, client).</li>
  * </ul>
  *
  * <p>Rendering LittleTiles in LOD at all is handled by Voxy itself now (its {@code LittleTilesLodCompat}), so the
@@ -58,9 +61,13 @@ public final class MicVoxy {
         // Mixin patches self-activate via their config plugins; we only log their status here.
         logPatch("Voxy x Simple Clouds (shaders)", ModIds.VOXY, ModIds.IRIS);
         logPatch("Voxy LOD transition", ModIds.VOXY);
+        logPatch("Voxy LOD fog", ModIds.VOXY);
         logPatch("Voxy x Better Fog", ModIds.VOXY, ModIds.BETTER_FOG);
+        logPatch("Voxy x Atmospherics", ModIds.VOXY, ModIds.ATMOSPHERICS);
+        logPatch("Better Fog x Atmospherics", ModIds.BETTER_FOG, ModIds.ATMOSPHERICS);
         logPatch("Sable render distance", ModIds.SABLE);
         logPatch("Voxy x LittleTiles LOD", ModIds.VOXY, ModIds.LITTLETILES);
+        logPatch("Voxy x Big Water", ModIds.VOXY, ModIds.BIG_WATER);
 
         // Event patches: register only when their mods are present and on the right side.
         registerVoxySimpleClouds();

@@ -30,11 +30,30 @@ public final class MicVoxyConfig {
     /** Default Simple Clouds render distance as a percent of Voxy's. */
     public static final int VOXY_SC_RENDER_PERCENT_DEFAULT = 100;
 
+    /** Default cloud-fog end as a percent of the cloud render distance. */
+    public static final int VOXY_SC_FOG_PERCENT_DEFAULT = 100;
+
     /** Default sub-level render distance, in chunks (512 blocks - matches the reference mod's default). */
     public static final int SABLE_RENDER_DISTANCE_DEFAULT = 32;
 
     /** Default minimum block-fill percent for a LittleTiles block to be baked into Voxy's LOD (0 = bake all). */
     public static final int VOXY_LT_MIN_FILL_DEFAULT = 0;
+
+    /**
+     * Default fog end for the Atmospherics patch, as a percent of Voxy's <em>LOD edge</em> (where terrain actually
+     * runs out), not of its render distance.
+     *
+     * <p>At 100 the fog would close exactly at the edge of the loaded LOD; the default sits a little inside that so the
+     * outermost ring of terrain is already solid fog and the world edge is comfortably hidden, while the near chunks,
+     * the vanilla&rarr;LOD seam and the LOD all share one continuous linear curve. Lower still means denser near fog
+     * and a smoother seam at the cost of visible LOD; higher exposes the edge. The old behaviour anchored this to the
+     * render distance (8192) instead of the edge (~1536 with distant gen), which stretched the fog five times too far
+     * and left the near chunks looking unfogged.</p>
+     */
+    public static final int VOXY_ATMO_FOG_PERCENT_DEFAULT = 75;
+
+    /** Default strength of the fog applied to Voxy's LOD terrain, as a percent (100 = match the vanilla terrain). */
+    public static final int VOXY_LOD_FOG_STRENGTH_DEFAULT = 100;
 
     // --- CLIENT: Voxy x Simple Clouds ---
     private static final ModConfigSpec.BooleanValue VOXY_SC_MATCH_DISTANCE;
@@ -42,6 +61,8 @@ public final class MicVoxyConfig {
     private static final ModConfigSpec.IntValue VOXY_SC_MAX_BLOCKS;
     private static final ModConfigSpec.BooleanValue VOXY_SC_BEHIND_LOD;
     private static final ModConfigSpec.BooleanValue VOXY_SC_BEHIND_LOD_SHADERS;
+    private static final ModConfigSpec.BooleanValue VOXY_SC_FOG_FOLLOWS_CLOUDS;
+    private static final ModConfigSpec.IntValue VOXY_SC_FOG_PERCENT;
 
     // --- CLIENT: Voxy LOD transition ---
     private static final ModConfigSpec.IntValue VOXY_LOD_OVERLAP_BLOCKS;
@@ -49,6 +70,23 @@ public final class MicVoxyConfig {
     // --- CLIENT: Voxy x LittleTiles LOD ---
     private static final ModConfigSpec.BooleanValue VOXY_LT_IN_LOD;
     private static final ModConfigSpec.IntValue VOXY_LT_MIN_FILL_PERCENT;
+
+    // --- CLIENT: Voxy x Big Water ---
+    private static final ModConfigSpec.BooleanValue VOXY_BW_MATCH_SCALE;
+
+    // --- CLIENT: Voxy x Atmospherics ---
+    private static final ModConfigSpec.BooleanValue VOXY_ATMO_MATCH_FOG;
+    private static final ModConfigSpec.IntValue VOXY_ATMO_FOG_PERCENT;
+
+    // --- CLIENT: Better Fog x Atmospherics ---
+    private static final ModConfigSpec.BooleanValue BF_ATMO_OWNS_FOG_COLOUR;
+    private static final ModConfigSpec.BooleanValue BF_ATMO_BF_OWNS_DISTANCE;
+
+    // --- CLIENT: Voxy LOD fog ---
+    private static final ModConfigSpec.BooleanValue VOXY_LOD_FOG;
+    private static final ModConfigSpec.IntValue VOXY_LOD_FOG_STRENGTH;
+    private static final ModConfigSpec.BooleanValue VOXY_LOD_FOG_FADE_EDGE;
+    private static final ModConfigSpec.BooleanValue VOXY_ATMO_FOG_COLOUR_FROM_SKY;
 
     // --- COMMON: Sable render distance (Separate Sable Render Distance) ---
     private static final ModConfigSpec.IntValue SABLE_RENDER_DISTANCE_CHUNKS;
@@ -92,6 +130,23 @@ public final class MicVoxyConfig {
                      "Requires Iris.")
             .translation(T + "voxysc.cloudsBehindLodWithShaders")
             .define("cloudsBehindLodWithShaders", true);
+        VOXY_SC_FOG_FOLLOWS_CLOUDS = b
+            .comment("Fog the clouds over the CLOUD render distance instead of the terrain's. Simple Clouds fogs its",
+                     "clouds with the ordinary shader fog, which is tuned for terrain - and terrain fog is set to close",
+                     "at Voxy's LOD data edge, far nearer than the distance clouds are drawn over. Every cloud past that",
+                     "point is then clamped to fully fogged and the sky flattens into a sheet of fog colour. With this",
+                     "on, the fog is stretched to the cloud distance just for the cloud pass (same curve, same colour,",
+                     "just spread over the range the clouds actually occupy) and restored straight after, so terrain and",
+                     "sky are untouched. Only ever pushes the fog outward - if clouds already sit inside the terrain fog",
+                     "nothing changes.")
+            .translation(T + "voxysc.cloudFogFollowsClouds")
+            .define("cloudFogFollowsCloudDistance", true);
+        VOXY_SC_FOG_PERCENT = b
+            .comment("How far out the cloud fog closes, as a percent of the cloud render distance. 100 = a cloud on the",
+                     "far horizon is fully fogged, exactly as terrain is at the terrain horizon. Lower brings the fog in",
+                     "so distant clouds fade sooner; higher keeps far clouds clearer.")
+            .translation(T + "voxysc.cloudFogPercent")
+            .defineInRange("cloudFogPercent", VOXY_SC_FOG_PERCENT_DEFAULT, 10, 200);
         b.pop();
 
         b.comment("Voxy LOD transition smoothing").translation(T + "section.voxylod").push("voxy_lod");
@@ -124,6 +179,115 @@ public final class MicVoxyConfig {
                      "completely filled blocks.")
             .translation(T + "voxylt.minFillPercent")
             .defineInRange("minFillPercent", VOXY_LT_MIN_FILL_DEFAULT, 0, 100);
+        b.pop();
+
+        b.comment("Voxy x Big Water compatibility").translation(T + "section.voxybw").push("voxy_bigwater");
+        VOXY_BW_MATCH_SCALE = b
+            .comment("Bake Voxy's LOD fluids at Big Water's texture scale, so water doesn't change texture where the",
+                     "LOD takes over. Big Water spreads one fluid texture across an NxN block area, but it only does",
+                     "that inside Sodium's chunk mesher. Voxy bakes its LOD models through vanilla's fluid renderer",
+                     "instead, which Big Water never touches - so the LOD keeps vanilla's one-texture-per-block mapping",
+                     "and distant water carries N times finer detail than the water in front of it, right at the seam",
+                     "where it shows most. With this on, the bake uses Big Water's sprite and scale as well.",
+                     "A LOD model is baked per BLOCK STATE, so it gets one fixed slice of the texture (the one Big Water",
+                     "draws at world 0,0) rather than the NxN variation the near chunks have - the scale matches, the",
+                     "per-block variation can't. LOD is drawn from mips of those bakes, so past the handoff what shows",
+                     "is the texture's density and average colour, and both then agree.",
+                     "Applies as block states are first baked - already-baked LOD models keep the old scale until Voxy's",
+                     "model cache is rebuilt. Does nothing while Big Water is idle (no pack active and its scale at 1).")
+            .translation(T + "voxybw.matchFluidTextureScale")
+            .define("matchFluidTextureScale", true);
+        b.pop();
+
+        b.comment("Voxy x Atmospherics compatibility").translation(T + "section.voxyatmo").push("voxy_atmospherics");
+        VOXY_ATMO_MATCH_FOG = b
+            .comment("Move Atmospherics' fog end out to Voxy's LOD horizon instead of letting it close inside the",
+                     "vanilla render distance. Atmospherics fogs to full opacity at a fixed block distance (150 by",
+                     "default), but Voxy's LOD terrain renders with no fog at all - so distant LOD stays crisp and fully",
+                     "lit right behind a wall of fog. Pushing the end out leaves the fog near zero where the unfogged",
+                     "LOD takes over, which is what that handoff needs to blend. Atmospherics' own fog START is left",
+                     "alone, so fog still builds from near the camera. Off = use Atmospherics' distances unchanged.")
+            .translation(T + "voxyatmo.matchFogDistance")
+            .define("matchFogDistance", true);
+        VOXY_ATMO_FOG_PERCENT = b
+            .comment("Where the fog closes, as a percent of the LOD EDGE - where terrain actually runs out (the distant-",
+                     "gen radius, ~1536 blocks by default), NOT the render distance. 100 = fog solid exactly at the",
+                     "edge: the normal chunks, the seam and the LOD all sit on one continuous curve that hides the world",
+                     "edge with no kink at the handoff. Lower closes the fog before the edge - denser fog on the normal",
+                     "chunks and a smoother seam, trading away some visible LOD. The fog is linear, so this really sets",
+                     "how much haze the near view carries: 100 is the lightest that still covers the edge, 60-70 gives",
+                     "obvious near fog. Never pulls the fog closer than Atmospherics asked for.")
+            .translation(T + "voxyatmo.fogDistancePercent")
+            .defineInRange("fogDistancePercent", VOXY_ATMO_FOG_PERCENT_DEFAULT, 10, 200);
+        VOXY_ATMO_FOG_COLOUR_FROM_SKY = b
+            .comment("Use Atmospherics' SKY colour for the fog as well, instead of its separate fog colour. Terrain",
+                     "that has fully faded out is exactly the fog colour, so it only really disappears if the sky",
+                     "behind it is that colour too - vanilla derives its fog colour from the sky and Better Fog",
+                     "repaints the sky to match its fog, which is why neither ever shows a hard rim where terrain runs",
+                     "out. Atmospherics sets fog colour and sky colour independently, so when they differ the far edge",
+                     "of Voxy's LOD reads as a disc of fog colour cut out of a different sky, and adding more fog only",
+                     "makes that disc more solid.",
+                     "This recolours the fog everywhere - near ring and LOD alike - so they cannot disagree. Doing it",
+                     "for the distant terrain only would swap the rim at the horizon for a colour break at the",
+                     "render-distance handoff, which is worse and more obvious. Where a biome already has both colours",
+                     "set the same (Atmospherics' defaults do) this changes nothing.")
+            .translation(T + "voxyatmo.fogColourFromSky")
+            .define("fogColourFromSky", true);
+        b.pop();
+
+        b.comment("Better Fog x Atmospherics compatibility").translation(T + "section.bfatmo").push("betterfog_atmospherics");
+        BF_ATMO_OWNS_FOG_COLOUR = b
+            .comment("Let Atmospherics own the fog COLOUR and stop Better Fog from writing it. Both mods set the fog",
+                     "colour - Better Fog from the ComputeFogColor event and again during its render-stage tick,",
+                     "Atmospherics from its own per-biome settings - so whichever lands last wins and you get a colour",
+                     "neither mod configured. With this on, Atmospherics' per-biome colours apply cleanly and Better Fog",
+                     "still controls the fog's distance, density and shape. Off = both mods write the colour (Better",
+                     "Fog's own behaviour). Only does anything when BOTH mods are installed.")
+            .translation(T + "bfatmo.atmosphericsOwnsFogColour")
+            .define("atmosphericsOwnsFogColour", true);
+        BF_ATMO_BF_OWNS_DISTANCE = b
+            .comment("Let Better Fog own the fog's DISTANCE and stop Atmospherics from setting it. Pairs with the",
+                     "option above to split the job down the middle: Better Fog drives everything distance-shaped -",
+                     "where the fog starts and closes, its density curve and shape, its cave/void/water/lava handling -",
+                     "and Atmospherics drives the colour. Each mod does the half it is better at instead of the two",
+                     "overwriting each other's uniforms.",
+                     "Without this, Atmospherics wins the distance purely by ordering: Better Fog sets its distances",
+                     "from the RenderFog event fired inside FogRenderer.setupFog, and Atmospherics writes its own from",
+                     "an injection at that same method's tail, which runs afterwards. Off = Atmospherics sets the fog",
+                     "distance as well (and wins). Only does anything when BOTH mods are installed.")
+            .translation(T + "bfatmo.betterFogOwnsFogDistance")
+            .define("betterFogOwnsFogDistance", true);
+        b.pop();
+
+        b.comment("Voxy LOD fog").translation(T + "section.voxylodfog").push("voxy_lod_fog");
+        VOXY_LOD_FOG = b
+            .comment("Render fog on Voxy's LOD terrain. Voxy's LOD is drawn unfogged - its blit shader has a fog step,",
+                     "but Voxy hands it an all-zero fog colour, so the step never runs. That is why fog from ANY mod",
+                     "(vanilla, Atmospherics, Better Fog) stops at the vanilla render distance and the LOD behind it",
+                     "stays crisp and fully lit. With this on, the LOD is fogged by whatever fog the game is currently",
+                     "using, so distant terrain recedes into it properly. Requires Voxy's own 'use environmental fog'",
+                     "option to be on (it is by default) - the uniforms this fills in only exist when it is.")
+            .translation(T + "voxylodfog.renderFogOnLod")
+            .define("renderFogOnLod", true);
+        VOXY_LOD_FOG_STRENGTH = b
+            .comment("How strongly the fog tints LOD terrain, as a percent. 100 = the same fog the vanilla terrain in",
+                     "front of it gets, so the two match seamlessly; lower keeps distant LOD clearer than the fog says",
+                     "it should be, which trades a little realism for seeing further. Pair with the fog-distance",
+                     "options above: those decide WHERE the fog closes, this decides how opaque it gets on the LOD.")
+            .translation(T + "voxylodfog.fogStrength")
+            .defineInRange("fogStrength", VOXY_LOD_FOG_STRENGTH_DEFAULT, 0, 100);
+        VOXY_LOD_FOG_FADE_EDGE = b
+            .comment("Give the LOD its OWN fog curve that closes at the world edge, instead of reusing the same curve as",
+                     "the normal chunks. OFF by default, and usually best left off. The idea was to let the near view",
+                     "stay clear while still fogging the far LOD edge, but because that second curve is pinned to the",
+                     "render-distance handoff it has a high floor: LOD that appears close to the player - which happens",
+                     "whenever the normal chunks around you haven't finished loading - comes out far too foggy. With",
+                     "this off, the LOD uses exactly the same fog as the normal chunks, so a near LOD chunk looks like",
+                     "near terrain whether or not its normal chunk has loaded, and the fog-distance percent alone",
+                     "decides where everything closes. Leave off unless you specifically want the separate far-edge",
+                     "fade and always keep your normal chunks loaded.")
+            .translation(T + "voxylodfog.fadeAtEdge")
+            .define("fadeAtWorldEdge", false);
         b.pop();
 
         CLIENT_SPEC = b.build();
@@ -217,6 +381,28 @@ public final class MicVoxyConfig {
         VOXY_SC_BEHIND_LOD_SHADERS.save();
     }
 
+    /** @return true if the fog should be stretched to the cloud render distance during the cloud pass. */
+    public static boolean voxySimpleCloudsFogFollowsClouds() {
+        return !CLIENT_SPEC.isLoaded() || VOXY_SC_FOG_FOLLOWS_CLOUDS.get();
+    }
+
+    /** Sets and persists whether cloud fog follows the cloud render distance. */
+    public static void setVoxySimpleCloudsFogFollowsClouds(final boolean value) {
+        VOXY_SC_FOG_FOLLOWS_CLOUDS.set(value);
+        VOXY_SC_FOG_FOLLOWS_CLOUDS.save();
+    }
+
+    /** @return where the cloud fog closes, as a percent of the cloud render distance. */
+    public static int voxySimpleCloudsFogPercent() {
+        return CLIENT_SPEC.isLoaded() ? VOXY_SC_FOG_PERCENT.get() : VOXY_SC_FOG_PERCENT_DEFAULT;
+    }
+
+    /** Sets and persists the cloud-fog percent. */
+    public static void setVoxySimpleCloudsFogPercent(final int percent) {
+        VOXY_SC_FOG_PERCENT.set(Math.max(10, Math.min(200, percent)));
+        VOXY_SC_FOG_PERCENT.save();
+    }
+
     // --- Voxy LOD transition (CLIENT) ---
 
     /** @return blocks to pull Voxy's LOD-cull radius inward, so LOD fills the void ring at the vanilla render-distance edge. */
@@ -252,6 +438,116 @@ public final class MicVoxyConfig {
     public static void setVoxyLittleTilesMinFillPercent(final int percent) {
         VOXY_LT_MIN_FILL_PERCENT.set(Math.max(0, Math.min(100, percent)));
         VOXY_LT_MIN_FILL_PERCENT.save();
+    }
+
+    // --- Voxy x Big Water (CLIENT) ---
+
+    /** @return true if Voxy's LOD fluid models should be baked at Big Water's texture scale. */
+    public static boolean voxyBigWaterMatchScale() {
+        return !CLIENT_SPEC.isLoaded() || VOXY_BW_MATCH_SCALE.get();
+    }
+
+    /** Sets and persists whether Voxy's LOD fluids follow Big Water's texture scale. */
+    public static void setVoxyBigWaterMatchScale(final boolean value) {
+        VOXY_BW_MATCH_SCALE.set(value);
+        VOXY_BW_MATCH_SCALE.save();
+    }
+
+    // --- Voxy x Atmospherics (CLIENT) ---
+
+    /** @return true if Atmospherics' fog end should be moved out to Voxy's LOD horizon. */
+    public static boolean voxyAtmosphericsMatchFogDistance() {
+        return !CLIENT_SPEC.isLoaded() || VOXY_ATMO_MATCH_FOG.get();
+    }
+
+    /** Sets and persists whether Atmospherics' fog end follows Voxy's LOD distance. */
+    public static void setVoxyAtmosphericsMatchFogDistance(final boolean value) {
+        VOXY_ATMO_MATCH_FOG.set(value);
+        VOXY_ATMO_MATCH_FOG.save();
+    }
+
+    /** @return where the fog closes, as a percent of Voxy's render distance (100 = at the LOD horizon). */
+    public static int voxyAtmosphericsFogPercent() {
+        return CLIENT_SPEC.isLoaded() ? VOXY_ATMO_FOG_PERCENT.get() : VOXY_ATMO_FOG_PERCENT_DEFAULT;
+    }
+
+    /** Sets and persists the Atmospherics fog-end percent (used by the in-game video-settings slider). */
+    public static void setVoxyAtmosphericsFogPercent(final int percent) {
+        VOXY_ATMO_FOG_PERCENT.set(Math.max(10, Math.min(400, percent)));
+        VOXY_ATMO_FOG_PERCENT.save();
+    }
+
+    /** @return true if Atmospherics' sky colour should drive the fog colour too, so fogged terrain matches the sky. */
+    public static boolean voxyAtmosphericsFogColourFromSky() {
+        return !CLIENT_SPEC.isLoaded() || VOXY_ATMO_FOG_COLOUR_FROM_SKY.get();
+    }
+
+    /** Sets and persists whether the fog colour is taken from Atmospherics' sky colour. */
+    public static void setVoxyAtmosphericsFogColourFromSky(final boolean value) {
+        VOXY_ATMO_FOG_COLOUR_FROM_SKY.set(value);
+        VOXY_ATMO_FOG_COLOUR_FROM_SKY.save();
+    }
+
+    // --- Better Fog x Atmospherics (CLIENT) ---
+
+    /**
+     * @return true if Atmospherics should own the fog colour, with Better Fog's colour writes dropped. Read from the
+     *         render path on every fog update, so it takes effect the moment it is toggled.
+     */
+    public static boolean atmosphericsOwnsFogColour() {
+        return !CLIENT_SPEC.isLoaded() || BF_ATMO_OWNS_FOG_COLOUR.get();
+    }
+
+    /** Sets and persists whether Atmospherics owns the fog colour instead of Better Fog. */
+    public static void setAtmosphericsOwnsFogColour(final boolean value) {
+        BF_ATMO_OWNS_FOG_COLOUR.set(value);
+        BF_ATMO_OWNS_FOG_COLOUR.save();
+    }
+
+    /** @return true if Better Fog should own the fog distance, with Atmospherics declining to set it. */
+    public static boolean betterFogOwnsFogDistance() {
+        return !CLIENT_SPEC.isLoaded() || BF_ATMO_BF_OWNS_DISTANCE.get();
+    }
+
+    /** Sets and persists whether Better Fog owns the fog distance. */
+    public static void setBetterFogOwnsFogDistance(final boolean value) {
+        BF_ATMO_BF_OWNS_DISTANCE.set(value);
+        BF_ATMO_BF_OWNS_DISTANCE.save();
+    }
+
+    // --- Voxy LOD fog (CLIENT) ---
+
+    /** @return true if Voxy's LOD terrain should be fogged with the game's current fog. */
+    public static boolean voxyLodFogEnabled() {
+        return !CLIENT_SPEC.isLoaded() || VOXY_LOD_FOG.get();
+    }
+
+    /** Sets and persists whether Voxy's LOD terrain is fogged. */
+    public static void setVoxyLodFogEnabled(final boolean value) {
+        VOXY_LOD_FOG.set(value);
+        VOXY_LOD_FOG.save();
+    }
+
+    /** @return how strongly fog tints LOD terrain, as a percent (100 = match the vanilla terrain in front of it). */
+    public static int voxyLodFogStrength() {
+        return CLIENT_SPEC.isLoaded() ? VOXY_LOD_FOG_STRENGTH.get() : VOXY_LOD_FOG_STRENGTH_DEFAULT;
+    }
+
+    /** Sets and persists the LOD fog strength percent. */
+    public static void setVoxyLodFogStrength(final int percent) {
+        VOXY_LOD_FOG_STRENGTH.set(Math.max(0, Math.min(100, percent)));
+        VOXY_LOD_FOG_STRENGTH.save();
+    }
+
+    /** @return true if the LOD should use its own fog curve, closing at the world edge rather than reusing vanilla's. */
+    public static boolean voxyLodFogFadeAtEdge() {
+        return !CLIENT_SPEC.isLoaded() || VOXY_LOD_FOG_FADE_EDGE.get();
+    }
+
+    /** Sets and persists whether the LOD fog closes at the world edge. */
+    public static void setVoxyLodFogFadeAtEdge(final boolean value) {
+        VOXY_LOD_FOG_FADE_EDGE.set(value);
+        VOXY_LOD_FOG_FADE_EDGE.save();
     }
 
     // --- Sable render distance (COMMON) ---

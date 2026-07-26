@@ -25,6 +25,18 @@ Patches in this build:
 - Voxy x LittleTiles LOD: control how much of LittleTiles renders in Voxy's LOD terrain - toggle LittleTiles in the
   LOD, and set how full a block must be before it is baked in (Voxy otherwise turns even a single tiny tile into a
   full block at distance).
+- Voxy LOD fog: renders fog on Voxy's LOD terrain. Voxy draws its LOD unfogged - the blit shader has a fog step but
+  is handed an all-zero fog colour - so fog from any mod stops at the vanilla render distance. This feeds it the
+  game's live fog, so distant LOD recedes into the fog instead of standing crisp behind it.
+- Voxy x Atmospherics: moves Atmospherics' per-biome fog end out to Voxy's LOD horizon. Atmospherics fogs to full
+  opacity at a fixed block distance while Voxy's LOD renders unfogged, so distant LOD otherwise sits crisp and fully
+  lit right behind a wall of fog.
+- Better Fog x Atmospherics: both mods write the fog colour and overwrite each other, giving a colour neither one
+  configured. Atmospherics takes the colour; Better Fog keeps the fog's distance, density and shape.
+- Voxy x Big Water: bakes Voxy's LOD fluids at Big Water's texture scale. Big Water spreads one fluid texture across
+  an NxN block area, but only inside Sodium's chunk mesher - Voxy bakes its LOD models through vanilla's fluid
+  renderer instead, so distant water keeps one whole texture per block and the ocean visibly changes texture right at
+  the render-distance handoff.
 
 The Sable-only compatibility fixes (LittleTiles x Sable, Sable x Iris) live in the sibling mod "Make it Compatible:
 Sable". The Simple Clouds improvements live in "Better Simple Clouds". All three build from the same repo.'''
@@ -51,6 +63,18 @@ config = "micvoxy.voxy_littletiles.mixins.json"
 
 [[mixins]]
 config = "micvoxy.voxy_simpleclouds.mixins.json"
+
+[[mixins]]
+config = "micvoxy.voxy_atmospherics.mixins.json"
+
+[[mixins]]
+config = "micvoxy.betterfog_atmospherics.mixins.json"
+
+[[mixins]]
+config = "micvoxy.voxy_lodfog.mixins.json"
+
+[[mixins]]
+config = "micvoxy.voxy_bigwater.mixins.json"
 
 # --- Dependencies ---------------------------------------------------------------------------------
 # Only NeoForge + Minecraft are required. Every bridged mod is OPTIONAL: the mod loads with any subset of them, and
@@ -82,6 +106,15 @@ side = "CLIENT"
 # load first so its FogEngine class exists when our mixin targets it.
 [[dependencies.micvoxy]]
 modId = "betterfog"
+type = "optional"
+versionRange = "[2.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+# Atmospherics (client-side per-biome fog/sky/clouds). Optional; the Voxy x Atmospherics patch self-gates on it. It
+# must load first so its AtmosphericEnvironmentVisuals class exists when our mixin targets it.
+[[dependencies.micvoxy]]
+modId = "atmospherics"
 type = "optional"
 versionRange = "[2.0,)"
 ordering = "AFTER"
@@ -119,6 +152,15 @@ type = "optional"
 versionRange = "[1.6,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Big Water is optional and client-only; the Voxy x Big Water patch self-gates on it. It must load first so its
+# BigWater class (the texture-scale lookup our bake reads) exists when our mixin's helper touches it.
+[[dependencies.micvoxy]]
+modId = "bigwater"
+type = "optional"
+versionRange = "[1.2,)"
+ordering = "AFTER"
+side = "CLIENT"
 
 # Sodium is optional: when present, the video options appear in its video settings (Reese's Sodium Options).
 [[dependencies.micvoxy]]

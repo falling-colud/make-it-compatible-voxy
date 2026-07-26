@@ -57,6 +57,9 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
         final boolean hasSable = RequiredModsMixinPlugin.allPresent(ModIds.SABLE);
         final boolean hasVoxy = RequiredModsMixinPlugin.allPresent(ModIds.VOXY);
         final boolean hasVoxyLittleTiles = RequiredModsMixinPlugin.allPresent(ModIds.VOXY, ModIds.LITTLETILES);
+        final boolean hasVoxyBigWater = RequiredModsMixinPlugin.allPresent(ModIds.VOXY, ModIds.BIG_WATER);
+        final boolean hasVoxyAtmospherics = RequiredModsMixinPlugin.allPresent(ModIds.VOXY, ModIds.ATMOSPHERICS);
+        final boolean hasBetterFogAtmospherics = RequiredModsMixinPlugin.allPresent(ModIds.BETTER_FOG, ModIds.ATMOSPHERICS);
 
         // ---------- Cloud distance & occlusion (Voxy x Simple Clouds) ----------
         final BooleanOptionBuilder matchDistance = builder
@@ -195,6 +198,54 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
             .setBinding(MicVoxyConfig::setVoxyLodEdgeOverlapBlocks,
                 MicVoxyConfig::voxyLodEdgeOverlapBlocks);
 
+        // ---------- Fog on LOD terrain (Voxy) ----------
+        final BooleanOptionBuilder lodFog = builder
+            .createBooleanOption(id("voxy_lod_fog"))
+            .setName(Component.literal("Fog on LOD Terrain"))
+            .setTooltip(gatedTooltip(
+                "Render fog on Voxy's LOD terrain. Voxy draws its LOD unfogged, which is why fog from any mod stops "
+                    + "dead at the vanilla render distance and the LOD behind it stays crisp and fully lit. On, the "
+                    + "LOD is fogged by whatever fog the game is using, so distance actually reads as distance. "
+                    + "Needs Voxy's own 'environmental fog' option on.",
+                hasVoxy, "Voxy"))
+            .setEnabled(hasVoxy)
+            .setImpact(OptionImpact.LOW)
+            .setDefaultValue(true)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setVoxyLodFogEnabled, MicVoxyConfig::voxyLodFogEnabled);
+
+        final IntegerOptionBuilder lodFogStrength = builder
+            .createIntegerOption(id("voxy_lod_fog_strength"))
+            .setName(Component.literal("LOD Fog Strength"))
+            .setTooltip(gatedTooltip(
+                "How strongly fog tints LOD terrain. 100% matches the vanilla terrain in front of it, so the two "
+                    + "blend seamlessly; lower keeps distant LOD clearer than the fog says it should be, trading "
+                    + "realism for seeing further. The fog-distance options decide where fog closes; this decides how "
+                    + "opaque it gets out there.",
+                hasVoxy, "Voxy"))
+            .setEnabled(hasVoxy)
+            .setRange(0, 100, 5)
+            .setDefaultValue(MicVoxyConfig.VOXY_LOD_FOG_STRENGTH_DEFAULT)
+            .setImpact(OptionImpact.LOW)
+            .setValueFormatter(SodiumConfigIntegration::percent)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setVoxyLodFogStrength, MicVoxyConfig::voxyLodFogStrength);
+
+        final BooleanOptionBuilder lodFogEdge = builder
+            .createBooleanOption(id("voxy_lod_fog_edge"))
+            .setName(Component.literal("Close Fog at World Edge"))
+            .setTooltip(gatedTooltip(
+                "Give the LOD its own fog curve that goes solid exactly where the terrain runs out. Fog is linear, so "
+                    + "one curve can't be light up close AND cover the far edge - stretch it and the LOD's rim shows, "
+                    + "shorten it and everything fogs in. This keeps your near fog exactly as configured and fades "
+                    + "only the LOD, from the handoff to solid at the edge. Off = LOD reuses the vanilla curve.",
+                hasVoxy, "Voxy"))
+            .setEnabled(hasVoxy)
+            .setImpact(OptionImpact.LOW)
+            .setDefaultValue(true)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setVoxyLodFogFadeAtEdge, MicVoxyConfig::voxyLodFogFadeAtEdge);
+
         // ---------- LittleTiles in LOD (Voxy x LittleTiles) ----------
         final BooleanOptionBuilder littleTilesInLod = builder
             .createBooleanOption(id("littletiles_in_lod"))
@@ -228,6 +279,103 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
             .setBinding(MicVoxyConfig::setVoxyLittleTilesMinFillPercent,
                 MicVoxyConfig::voxyLittleTilesMinFillPercent);
 
+        // ---------- Fluid texture scale in LOD (Voxy x Big Water) ----------
+        final BooleanOptionBuilder bigWaterScale = builder
+            .createBooleanOption(id("bigwater_match_scale"))
+            .setName(Component.literal("Match Fluid Texture Scale in LOD"))
+            .setTooltip(gatedTooltip(
+                "Bake Voxy's LOD fluids at Big Water's texture scale. Big Water spreads one fluid texture over an NxN "
+                    + "block area, but only inside Sodium's chunk mesher - Voxy bakes its LOD through vanilla's fluid "
+                    + "renderer, so distant water otherwise carries N times finer detail than the water in front of "
+                    + "it, right at the seam. Applies as block states are first baked into the LOD.",
+                hasVoxyBigWater, "Voxy + Big Water"))
+            .setEnabled(hasVoxyBigWater)
+            .setImpact(OptionImpact.LOW)
+            .setDefaultValue(true)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setVoxyBigWaterMatchScale, MicVoxyConfig::voxyBigWaterMatchScale);
+
+        // ---------- Fog distance (Voxy x Atmospherics) ----------
+        final BooleanOptionBuilder matchFog = builder
+            .createBooleanOption(id("atmospherics_match_fog"))
+            .setName(Component.literal("Match Fog Distance to Voxy"))
+            .setTooltip(gatedTooltip(
+                "Move Atmospherics' fog end out to Voxy's LOD horizon instead of letting it close inside the vanilla "
+                    + "render distance. Voxy's LOD renders unfogged, so without this the LOD sits crisp and fully lit "
+                    + "right behind a wall of fog. Fog still builds from near the camera - only the end moves. "
+                    + "Off = Atmospherics' own distances, unchanged.",
+                hasVoxyAtmospherics, "Voxy + Atmospherics"))
+            .setEnabled(hasVoxyAtmospherics)
+            .setImpact(OptionImpact.LOW)
+            .setDefaultValue(true)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setVoxyAtmosphericsMatchFogDistance,
+                MicVoxyConfig::voxyAtmosphericsMatchFogDistance);
+
+        final IntegerOptionBuilder fogPercent = builder
+            .createIntegerOption(id("atmospherics_fog_percent"))
+            .setName(Component.literal("Fog Distance (% of Voxy)"))
+            .setTooltip(gatedTooltip(
+                "Where the fog closes, as a percent of the LOD edge - where terrain actually runs out (~1536 blocks), "
+                    + "not the render distance. 100% = fog solid right at the edge: normal chunks, seam and LOD share "
+                    + "one continuous curve, so the world edge is hidden and the seam has no kink. Lower closes it "
+                    + "sooner for denser near fog and a smoother seam, trading some visible LOD. 60-70% = obvious haze.",
+                hasVoxyAtmospherics, "Voxy + Atmospherics"))
+            .setEnabled(hasVoxyAtmospherics)
+            .setRange(10, 200, 5)
+            .setDefaultValue(MicVoxyConfig.VOXY_ATMO_FOG_PERCENT_DEFAULT)
+            .setImpact(OptionImpact.LOW)
+            .setValueFormatter(SodiumConfigIntegration::percent)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setVoxyAtmosphericsFogPercent,
+                MicVoxyConfig::voxyAtmosphericsFogPercent);
+
+        final BooleanOptionBuilder atmosphericsOwnsColour = builder
+            .createBooleanOption(id("atmospherics_owns_fog_colour"))
+            .setName(Component.literal("Atmospherics Owns Fog Colour"))
+            .setTooltip(gatedTooltip(
+                "Let Atmospherics set the fog colour and stop Better Fog writing it. Both mods write the colour and "
+                    + "overwrite each other, so you get one neither configured. On, Atmospherics' per-biome colours "
+                    + "apply cleanly and Better Fog still drives the fog's distance, density and shape.",
+                hasBetterFogAtmospherics, "Better Fog + Atmospherics"))
+            .setEnabled(hasBetterFogAtmospherics)
+            .setImpact(OptionImpact.LOW)
+            .setDefaultValue(true)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setAtmosphericsOwnsFogColour,
+                MicVoxyConfig::atmosphericsOwnsFogColour);
+
+        final BooleanOptionBuilder fogColourFromSky = builder
+            .createBooleanOption(id("atmospherics_fog_colour_from_sky"))
+            .setName(Component.literal("Fog Colour from Sky"))
+            .setTooltip(gatedTooltip(
+                "Use Atmospherics' sky colour for the fog too. Fully fogged terrain IS the fog colour, so it only "
+                    + "disappears if the sky behind it matches - vanilla and Better Fog both guarantee that, "
+                    + "Atmospherics sets the two separately. When they differ, the far edge of the LOD shows as a disc "
+                    + "of fog colour against a different sky, and more fog only makes it more solid.",
+                hasVoxyAtmospherics, "Voxy + Atmospherics"))
+            .setEnabled(hasVoxyAtmospherics)
+            .setImpact(OptionImpact.LOW)
+            .setDefaultValue(true)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setVoxyAtmosphericsFogColourFromSky,
+                MicVoxyConfig::voxyAtmosphericsFogColourFromSky);
+
+        final BooleanOptionBuilder betterFogOwnsDistance = builder
+            .createBooleanOption(id("betterfog_owns_distance"))
+            .setName(Component.literal("Better Fog Owns Fog Distance"))
+            .setTooltip(gatedTooltip(
+                "Split the fog between the two mods: Better Fog drives everything distance-shaped - where the fog "
+                    + "starts and closes, its density curve and shape, its cave/void/water/lava handling - and "
+                    + "Atmospherics drives the colour. Without this, Atmospherics overwrites Better Fog's distances "
+                    + "purely because its injection runs later in the same method.",
+                hasBetterFogAtmospherics, "Better Fog + Atmospherics"))
+            .setEnabled(hasBetterFogAtmospherics)
+            .setImpact(OptionImpact.LOW)
+            .setDefaultValue(true)
+            .setStorageHandler(() -> {})
+            .setBinding(MicVoxyConfig::setBetterFogOwnsFogDistance, MicVoxyConfig::betterFogOwnsFogDistance);
+
         // ===================== Pages (each shows as its own category in Reese's) =====================
         final OptionPageBuilder cloudsPage = builder.createOptionPage()
             .setName(Component.literal("Clouds x Voxy"))
@@ -251,7 +399,27 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
             .setName(Component.literal("Voxy LOD"))
             .addOptionGroup(builder.createOptionGroup()
                 .setName(Component.literal("LOD Transition"))
-                .addOption(lodEdge));
+                .addOption(lodEdge))
+            .addOptionGroup(builder.createOptionGroup()
+                .setName(Component.literal("LOD Fog"))
+                .addOption(lodFog)
+                .addOption(lodFogEdge)
+                .addOption(lodFogStrength))
+            .addOptionGroup(builder.createOptionGroup()
+                .setName(Component.literal("Fluids in LOD"))
+                .addOption(bigWaterScale));
+
+        final OptionPageBuilder atmosphericsPage = builder.createOptionPage()
+            .setName(Component.literal("Atmospherics"))
+            .addOptionGroup(builder.createOptionGroup()
+                .setName(Component.literal("Fog Distance"))
+                .addOption(matchFog)
+                .addOption(fogPercent))
+            .addOptionGroup(builder.createOptionGroup()
+                .setName(Component.literal("Fog Colour"))
+                .addOption(fogColourFromSky)
+                .addOption(atmosphericsOwnsColour)
+                .addOption(betterFogOwnsDistance));
 
         final OptionPageBuilder littleTilesPage = builder.createOptionPage()
             .setName(Component.literal("Little Tiles"))
@@ -266,6 +434,7 @@ public final class SodiumConfigIntegration implements ConfigEntryPoint {
             .addPage(cloudsPage)
             .addPage(sablePage)
             .addPage(voxyLodPage)
-            .addPage(littleTilesPage);
+            .addPage(littleTilesPage)
+            .addPage(atmosphericsPage);
     }
 }
