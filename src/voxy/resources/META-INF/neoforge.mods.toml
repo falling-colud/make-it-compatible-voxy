@@ -98,7 +98,7 @@ side = "BOTH"
 [[dependencies.micvoxy]]
 modId = "voxy"
 type = "optional"
-versionRange = "[1.0,)"
+versionRange = "[0.2.9-alpha,)"
 ordering = "AFTER"
 side = "CLIENT"
 
